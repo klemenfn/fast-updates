@@ -161,12 +161,16 @@ func (client *FastUpdatesClient) GetCurrentFeedIds() ([]provider.FeedId, error) 
 		return nil, errors.Wrap(err, "error getting feed ids")
 	}
 
-	feedIds := make([]provider.FeedId, len(rawFeedIs))
-	for i, price := range rawFeedIs {
-		feedIds[i] = provider.FeedId{
-			Category: price[0],
-			Name:     strings.TrimRight(string(price[1:]), "\x00"),
+	feedIds := make([]provider.FeedId, 0, len(rawFeedIs))
+	for _, price := range rawFeedIs {
+		name := strings.TrimRight(string(price[1:]), "\x00")
+		if name == "" {
+			continue
 		}
+		feedIds = append(feedIds, provider.FeedId{
+			Category: price[0],
+			Name:     name,
+		})
 	}
 
 	return feedIds, nil
