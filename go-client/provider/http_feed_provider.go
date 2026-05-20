@@ -8,6 +8,7 @@ import (
 	"github.com/pkg/errors"
 	"io"
 	"net/http"
+	"time"
 )
 
 type FeedId struct {
@@ -34,12 +35,14 @@ type HttpValuesProvider struct {
 	httpClient *http.Client
 }
 
+const providerTimeoutSeconds = 5
+
 func NewHttpValueProvider(url string) *HttpValuesProvider {
 	logger.Info("Creating new feed values provider")
 
 	return &HttpValuesProvider{
 		Url:        url,
-		httpClient: http.DefaultClient,
+		httpClient: &http.Client{Timeout: providerTimeoutSeconds * time.Second},
 	}
 }
 
@@ -63,7 +66,12 @@ func (p *HttpValuesProvider) GetFeedValues(feeds []FeedId) ([]FeedValue, error) 
 		return nil, errors.Wrap(err, "error marshalling request")
 	}
 
+	start := time.Now()
 	body, err := p.post(req)
+	elapsed := time.Since(start)
+	if elapsed > 2*time.Second {
+		logger.Warn("value provider slow response: %v", elapsed)
+	}
 	if err != nil {
 		return nil, errors.Wrap(err, "error posting feed value request")
 	}

@@ -1,14 +1,21 @@
 package client
 
 import (
+	"fast-updates-client/logger"
 	"fast-updates-client/provider"
 	"math/big"
 	"time"
 )
 
 func WaitForBlock(txQueue *TransactionQueue, blockNum uint64) error {
+	start := time.Now()
+	warned := false
 	for {
 		if txQueue.CurrentBlockNum < blockNum {
+			if !warned && time.Since(start) > 10*time.Second {
+				logger.Warn("WaitForBlock: waiting for block %d for %v (current block: %d)", blockNum, time.Since(start).Round(time.Second), txQueue.CurrentBlockNum)
+				warned = true
+			}
 			time.Sleep(200 * time.Millisecond)
 		} else {
 			return nil

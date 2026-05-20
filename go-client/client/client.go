@@ -314,6 +314,7 @@ func (client *FastUpdatesClient) Run(startBlock, endBlock uint64) error {
 		if err != nil {
 			return fmt.Errorf("Run: WaitForBlock: %w", err)
 		}
+		logger.Info("processed block %d (queue depth: %d/%d)", blockNum, len(client.transactionQueue.InputChan), cap(client.transactionQueue.InputChan))
 		blockNum++
 		if endBlock != 0 && blockNum > endBlock {
 			client.transactionQueue.WaitToEmptyQueue()
@@ -330,6 +331,7 @@ func (client *FastUpdatesClient) GetBlockScoreCutoffWithRepeats(blockNum uint64)
 		if err == nil {
 			break
 		}
+		logger.Warn("GetBlockScoreCutoff attempt %d/%d for block %d failed: %s", i+1, cutoffRepeats, blockNum, err)
 		if blockNum <= client.transactionQueue.CurrentBlockNum-uint64(client.params.SubmissionWindow)+1 || i == cutoffRepeats-1 {
 			return nil, fmt.Errorf("Run: GetCurrentScoreCutoff for block %d: %w", blockNum, err)
 		}
